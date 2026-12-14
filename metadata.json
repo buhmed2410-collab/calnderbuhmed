@@ -1,0 +1,6 @@
+{
+  "name": "منظم المهام والراتب",
+  "description": "منظم مهام أسبوعي وشهري مع علامة / في التقويم وتذكير ذكي بموعد الراتب والأيام المتبقية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
