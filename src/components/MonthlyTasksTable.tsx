@@ -4,6 +4,7 @@ import type { PlannerTask } from '../types/planner';
 import {
   ARABIC_MONTHS,
   ARABIC_WEEKDAYS,
+  CATEGORY_DOT_COLORS,
   CATEGORY_TEXT_STYLES,
   formatDigits,
   parseDateKey,
@@ -95,11 +96,12 @@ export function MonthlyTasksTable({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `مهام-${ARABIC_MONTHS[viewMonth]}-${viewYear}.csv`;
+    link.download = `planner-${viewYear}-${String(viewMonth + 1).padStart(2, '0')}.csv`;
+    link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
 
   return (
@@ -287,8 +289,14 @@ export function MonthlyTasksTable({
                         </td>
 
                         <td className="py-3 px-4 text-xs whitespace-nowrap">
-                          <span className={CATEGORY_TEXT_STYLES[task.category]}>
-                            {task.category}
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className={`w-2 h-2 rounded-full ${CATEGORY_DOT_COLORS[task.category]}`}
+                              aria-hidden="true"
+                            />
+                            <span className={CATEGORY_TEXT_STYLES[task.category]}>
+                              {task.category}
+                            </span>
                           </span>
                           {task.priority !== 'عادي' && (
                             <>

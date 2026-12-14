@@ -2,6 +2,12 @@ export type TaskCategory = 'عمل' | 'شخصي' | 'مالي' | 'عائلة' | '
 
 export type TaskPriority = 'عادي' | 'مهم' | 'عاجل';
 
+export type ViewMode = 'today' | 'week' | 'month' | 'year' | 'salary';
+
+export type WeeklyDisplayMode = 'kanban' | 'table';
+
+export type ThemeName = 'emerald' | 'navy' | 'stone' | 'plum';
+
 export interface PlannerTask {
   id: string;
   dateKey: string; // YYYY-MM-DD (local date)

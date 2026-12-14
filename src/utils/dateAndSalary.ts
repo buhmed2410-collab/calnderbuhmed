@@ -1,6 +1,20 @@
-import type { CalendarDay, CalendarWeek, NextSalaryStatus, SalaryInfo, TaskCategory } from '../types/planner';
+import type {
+  CalendarDay,
+  CalendarWeek,
+  NextSalaryStatus,
+  SalaryInfo,
+  TaskCategory,
+  ThemeName,
+} from '../types/planner';
 
 export type NumeralMode = 'latn' | 'arab';
+
+export const THEME_OPTIONS: { id: ThemeName; label: string; swatch: string }[] = [
+  { id: 'emerald', label: 'زمردي تنفيذي', swatch: '#0f766e' },
+  { id: 'navy', label: 'كحلي كلاسيكي', swatch: '#1d4ed8' },
+  { id: 'stone', label: 'ورقي دافئ', swatch: '#57534e' },
+  { id: 'plum', label: 'بنفسجي هادئ', swatch: '#6d28d9' },
+];
 
 export const ARABIC_MONTHS = [
   'يناير',
@@ -17,7 +31,6 @@ export const ARABIC_MONTHS = [
   'ديسمبر',
 ] as const;
 
-// Sunday-first week matching the organizer grid
 export const ARABIC_WEEKDAYS = [
   'الأحد',
   'الإثنين',
@@ -36,6 +49,14 @@ export const CATEGORY_TEXT_STYLES: Record<TaskCategory, string> = {
   مالي: 'text-emerald-700 dark:text-emerald-300 font-semibold',
   عائلة: 'text-amber-700 dark:text-amber-300 font-semibold',
   أخرى: 'text-slate-700 dark:text-slate-300 font-medium',
+};
+
+export const CATEGORY_DOT_COLORS: Record<TaskCategory, string> = {
+  عمل: 'bg-sky-600 dark:bg-sky-400',
+  شخصي: 'bg-violet-600 dark:bg-violet-400',
+  مالي: 'bg-emerald-600 dark:bg-emerald-400',
+  عائلة: 'bg-amber-600 dark:bg-amber-400',
+  أخرى: 'bg-slate-500 dark:bg-slate-400',
 };
 
 const EASTERN_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -84,16 +105,9 @@ export function formatArabicDayMonth(date: Date, mode: NumeralMode = 'latn'): st
   return `${formatDigits(date.getDate(), mode)} ${ARABIC_MONTHS[date.getMonth()]}`;
 }
 
-/**
- * Salary rule:
- * Base payday is the 23rd of every month.
- * If the 23rd falls on Friday (5) -> shifted back to Thursday the 22nd.
- * If the 23rd falls on Saturday (6) -> shifted back to Thursday the 21st.
- * Otherwise -> stays on the 23rd.
- */
 export function getMonthSalaryInfo(year: number, month: number): SalaryInfo {
   const baseDate = new Date(year, month, 23);
-  const dow = baseDate.getDay(); // 0=Sun ... 5=Fri, 6=Sat
+  const dow = baseDate.getDay();
   const monthNameAr = ARABIC_MONTHS[month];
 
   let dayOfMonth = 23;
@@ -124,6 +138,10 @@ export function getMonthSalaryInfo(year: number, month: number): SalaryInfo {
     dayNameAr: ARABIC_WEEKDAYS[adjustedDate.getDay()],
     monthNameAr,
   };
+}
+
+export function getYearSalarySchedule(year: number): SalaryInfo[] {
+  return Array.from({ length: 12 }, (_, m) => getMonthSalaryInfo(year, m));
 }
 
 export function getNextSalaryStatus(referenceDate: Date = new Date()): NextSalaryStatus {
@@ -172,7 +190,7 @@ export function getNextSalaryStatus(referenceDate: Date = new Date()): NextSalar
 export function getCalendarGrid(year: number, month: number, referenceToday: Date = new Date()): CalendarWeek[] {
   const todayKey = toDateKey(normalizeLocalDate(referenceToday));
   const firstOfMonth = new Date(year, month, 1);
-  const startOffset = firstOfMonth.getDay(); // 0 (Sunday) .. 6 (Saturday)
+  const startOffset = firstOfMonth.getDay();
   const gridStart = addDays(firstOfMonth, -startOffset);
 
   const weeks: CalendarWeek[] = [];

@@ -3,21 +3,25 @@ import type { PlannerTask, TaskCategory, TaskPriority } from '../types/planner';
 
 const STORAGE_KEY = 'ar_planner_tasks_v1';
 
+function isValidTask(item: unknown): item is PlannerTask {
+  if (typeof item !== 'object' || item === null) return false;
+  const obj = item as Record<string, unknown>;
+  return (
+    typeof obj.id === 'string' &&
+    typeof obj.dateKey === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(obj.dateKey) &&
+    typeof obj.title === 'string' &&
+    typeof obj.completed === 'boolean'
+  );
+}
+
 function loadTasksFromStorage(): PlannerTask[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is PlannerTask =>
-        typeof item === 'object' &&
-        item !== null &&
-        typeof item.id === 'string' &&
-        typeof item.dateKey === 'string' &&
-        typeof item.title === 'string' &&
-        typeof item.completed === 'boolean'
-    );
+    return parsed.filter(isValidTask);
   } catch {
     return [];
   }
@@ -83,14 +87,54 @@ export function usePlannerTasks() {
     []
   );
 
+  const moveTaskDate = useCallback((id: string, newDateKey: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDateKey)) return;
+    setTasks((prev) =>
+      prev.map((task) => (task.id === id ? { ...task, dateKey: newDateKey } : task))
+    );
+  }, []);
+
   const toggleTask = useCallback((id: string) => {
     setTasks((prev) =>
       prev.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task))
     );
   }, []);
 
-  const deleteTask = useCallback((id: string) => {
-    setTasks((prev) => prev.filter((task) => task.id !== id));
+  const deleteTask = useCallback((id: string): PlannerTask | null => {
+    let removed: PlannerTask | null = null;
+    setTasks((prev) => {
+      const target = prev.find((t) => t.id === id) ?? null;
+      removed = target;
+      return prev.filter((task) => task.id !== id);
+    });
+    return removed;
+  }, []);
+
+  const restoreTask = useCallback((task: PlannerTask) => {
+    setTasks((prev) => {
+      if (prev.some((t) => t.id === task.id)) return prev;
+      return [...prev, task];
+    });
+  }, []);
+
+  const importTasks = useCallback((incoming: unknown): number => {
+    if (!Array.isArray(incoming)) return 0;
+    const valid = incoming.filter(isValidTask);
+    if (valid.length === 0) return 0;
+    setTasks((prev) => {
+      const byId = new Map<string, PlannerTask>();
+      for (const item of prev) byId.set(item.id, item);
+      for (const item of valid) {
+        byId.set(item.id, {
+          ...item,
+          category: item.category ?? 'أخرى',
+          priority: item.priority ?? 'عادي',
+          createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+        });
+      }
+      return Array.from(byId.values());
+    });
+    return valid.length;
   }, []);
 
   const tasksByDate = useMemo(() => {
@@ -117,7 +161,10 @@ export function usePlannerTasks() {
     tasksByDate,
     addTask,
     updateTask,
+    moveTaskDate,
     toggleTask,
     deleteTask,
+    restoreTask,
+    importTasks,
   };
 }

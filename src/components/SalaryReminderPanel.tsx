@@ -27,13 +27,20 @@ export function SalaryReminderPanel({
 
   const isImminent = daysRemaining <= 3;
 
+  // SVG Circular Progress Ring geometry
+  const size = 96;
+  const strokeWidth = 7;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (progressPercent / 100) * circumference;
+
   return (
     <section
       id="salary-reminder"
       aria-label="تذكير الراتب الشهري"
       className={`border rounded-xl overflow-hidden transition-colors ${
         isImminent
-          ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/80'
+          ? 'bg-amber-50/60 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800/80'
           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
       }`}
     >
@@ -42,7 +49,7 @@ export function SalaryReminderPanel({
           {isImminent ? (
             <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
           ) : (
-            <Banknote className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" aria-hidden="true" />
+            <Banknote className="w-4 h-4 theme-text shrink-0" aria-hidden="true" />
           )}
           <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             تذكير الراتب الشهري
@@ -51,22 +58,48 @@ export function SalaryReminderPanel({
         <button
           type="button"
           onClick={() => onJumpToSalaryDate(nextSalary)}
-          className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          className="text-xs font-semibold theme-text hover:underline whitespace-nowrap shrink-0 cursor-pointer"
         >
           تحديد في التقويم
         </button>
       </div>
 
-      <div className="p-5 space-y-4">
-        {/* Primary countdown */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs text-slate-700 dark:text-slate-300 mb-1">
-              الأيام المتبقية للراتب القادم
-            </p>
-            <div className="flex items-baseline gap-2">
+      <div className="p-5 space-y-5">
+        {/* Executive Circular Progress Ring + Countdown */}
+        <div className="flex items-center gap-4">
+          <div className="relative shrink-0 w-24 h-24 flex items-center justify-center">
+            <svg
+              width={size}
+              height={size}
+              viewBox={`0 0 ${size} ${size}`}
+              className="-rotate-90"
+              aria-hidden="true"
+            >
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                strokeWidth={strokeWidth}
+                className="stroke-slate-100 dark:stroke-slate-800"
+              />
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+                className={`transition-all duration-500 ${
+                  isImminent ? 'stroke-amber-600 dark:stroke-amber-400' : 'theme-stroke'
+                }`}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
               <span
-                className={`font-mono-num text-4xl font-extrabold tracking-tight ${
+                className={`font-mono-num text-2xl font-extrabold leading-none ${
                   isImminent
                     ? 'text-amber-700 dark:text-amber-300'
                     : 'text-slate-900 dark:text-slate-100'
@@ -74,29 +107,25 @@ export function SalaryReminderPanel({
               >
                 {formatDigits(daysRemaining, numeralMode)}
               </span>
-              <span
-                className={`text-sm font-semibold ${
-                  isImminent
-                    ? 'text-amber-800 dark:text-amber-200'
-                    : 'text-teal-700 dark:text-teal-300'
-                }`}
-              >
-                {formatRemainingDaysLabel(daysRemaining, numeralMode)}
+              <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 mt-1">
+                {daysRemaining === 0 ? 'اليوم' : 'يوم متبقٍ'}
               </span>
             </div>
-            {isImminent && (
-              <p className="text-xs font-semibold text-amber-800 dark:text-amber-200 mt-1">
-                {daysRemaining === 0 ? 'موعد صرف الراتب اليوم!' : 'اقترب موعد صرف الراتب'}
-              </p>
-            )}
           </div>
 
-          <div className="text-start sm:text-end">
-            <p className="text-xs text-slate-600 dark:text-slate-300 mb-1">موعد الصرف القادم</p>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-xs text-slate-600 dark:text-slate-300">موعد الصرف القادم</p>
             <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
               {formatArabicFullDate(nextSalary.adjustedDate, numeralMode)}
             </p>
-            <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">
+            <p
+              className={`text-xs font-semibold ${
+                isImminent ? 'text-amber-800 dark:text-amber-200' : 'theme-text'
+              }`}
+            >
+              {formatRemainingDaysLabel(daysRemaining, numeralMode)}
+            </p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
               {nextSalary.wasShifted
                 ? formatDigits(nextSalary.shiftReason ?? '', numeralMode)
                 : `في الموعد المعتاد (${formatDigits(23, numeralMode)} من الشهر)`}
@@ -104,38 +133,19 @@ export function SalaryReminderPanel({
           </div>
         </div>
 
-        {/* Cycle progress bar */}
-        <div>
-          <div className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300 mb-1.5">
-            <span>تقدم دورة الشهر</span>
-            <span className="font-mono-num font-semibold">
-              {formatDigits(progressPercent, numeralMode)}%
-            </span>
-          </div>
-          <div
-            className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"
-            role="progressbar"
-            aria-valuenow={progressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="نسبة الأيام المنقضية من دورة الراتب"
-          >
-            <div
-              className={`h-full transition-all duration-300 ${
-                isImminent
-                  ? 'bg-gradient-to-l from-amber-500 to-emerald-600'
-                  : 'bg-teal-700 dark:bg-teal-500'
-              }`}
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+        {/* Cycle progress summary */}
+        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+          <span>تقدم دورة الشهر</span>
+          <span className="font-mono-num font-bold text-slate-800 dark:text-slate-200">
+            {formatDigits(progressPercent, numeralMode)}%
+          </span>
         </div>
 
         {/* Viewed month salary note if browsing another month */}
         {!isSameAsNext && (
           <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-              <CalendarCheck className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" aria-hidden="true" />
+              <CalendarCheck className="w-4 h-4 theme-text shrink-0" aria-hidden="true" />
               <span>
                 راتب {viewedMonthSalary.monthNameAr} {formatDigits(viewedMonthSalary.year, numeralMode)}:{' '}
                 <strong className="font-bold text-slate-900 dark:text-white">
@@ -147,9 +157,9 @@ export function SalaryReminderPanel({
             <button
               type="button"
               onClick={() => onJumpToSalaryDate(viewedMonthSalary)}
-              className="text-teal-700 dark:text-teal-300 font-semibold hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="theme-text font-semibold hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              عرض الأسبوع
+              عرض
             </button>
           </div>
         )}
@@ -159,7 +169,7 @@ export function SalaryReminderPanel({
           <div className="flex items-center justify-between gap-2 mb-2.5">
             <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">مواعيد الصرف القادمة</h3>
             <span className="text-[11px] text-slate-600 dark:text-slate-300">
-              القاعدة: {formatDigits(23, numeralMode)} (أو الخميس {formatDigits('21/22', numeralMode)})
+              {formatDigits(23, numeralMode)} أو الخميس {formatDigits('21/22', numeralMode)}
             </span>
           </div>
 
@@ -181,7 +191,7 @@ export function SalaryReminderPanel({
                     {item.wasShifted ? 'مُقدّم للخميس' : 'الموعد المعتاد'}
                   </span>
                 </div>
-                <span className="font-mono-num font-bold text-teal-800 dark:text-teal-300 whitespace-nowrap shrink-0">
+                <span className="font-mono-num font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
                   {item.dayNameAr} {formatDigits(item.dayOfMonth, numeralMode)}/{formatDigits(String(item.month + 1).padStart(2, '0'), numeralMode)}
                 </span>
               </button>
